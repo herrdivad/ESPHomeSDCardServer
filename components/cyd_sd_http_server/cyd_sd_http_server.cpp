@@ -17,7 +17,11 @@
 
 #ifdef USE_CYD_SD_LVGL
 #include "esp_heap_caps.h"
+#if __has_include("image/lv_image_decoder_private.h")
+#include "image/lv_image_decoder_private.h"
+#else
 #include "draw/lv_image_decoder_private.h"
+#endif
 #include "misc/cache/instance/lv_image_cache.h"
 #endif
 

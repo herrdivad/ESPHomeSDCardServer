@@ -8,6 +8,11 @@
 - [`assets/sd-image-placeholder.svg`](assets/sd-image-placeholder.svg): required
   compile-time placeholder, not an SD photograph.
 
+Both device examples use the same LVGL SD image cache with ESPHome 2026.8.0
+(LVGL 9.5) and 2026.11.1 (LVGL 9.6). When upgrading an existing device to
+ESPHome 2026.11, use the updated external component source and rebuild your
+device YAML.
+
 The GitHub Pages site documents these existing configurations and does not
 change their behavior. Its installation and configuration fragments are
 explained in [`docs/WEBSITE.md`](../docs/WEBSITE.md). Copy the full device YAML

@@ -39,10 +39,15 @@ file uploads never use multipart handling or firmware-OTA internals.
 This implementation targets only:
 
 - Freenove FNK0104S / ESP32-S3R8
-- ESPHome 2026.8.0
-- ESP-IDF 5.5.5 selected by that ESPHome release
+- ESPHome 2026.8.0 with LVGL 9.5.0, or ESPHome 2026.11.1 with LVGL 9.6.0
+- ESP-IDF 5.5.5 with ESPHome 2026.8.0, or 5.5.6 with ESPHome 2026.11.1
 - 8 MB octal PSRAM at 80 MHz
 - four-bit SDMMC: CLK 38, CMD 40, D0 39, D1 41, D2 48, D3 47
+
+ESPHome 2026.11 uses LVGL 9.6, which moved the image decoder header used by
+the SD image cache. If a build reports `draw/lv_image_decoder_private.h` as
+missing after the upgrade, update the external component source and rebuild your
+existing device YAML. [ESPHome 2026.11 release notes](https://esphome.io/blog/2026/11/18/esphome-2026-11/)
 
 Basic functional tests have already been performed by the maintainer on real
 FNK0104S hardware. Image display, RAM/PSRAM usage, Home Assistant Selects, and
@@ -199,8 +204,8 @@ component requires at least 32 UTF-8 bytes; the placeholder is not a secret.
 `examples/secrets.yaml` is ignored by this repository; if you move it elsewhere,
 ensure your own repository also ignores it.
 
-With ESPHome 2026.8.0 available, run these commands from the repository root
-after preparing the example and secrets:
+With ESPHome available, run these commands from the repository root after
+preparing the example and secrets:
 
 ```bash
 esphome config examples/fnk0104s-esp-idf.yaml
