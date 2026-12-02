@@ -514,7 +514,11 @@ reselect the image or restart to load the replacement.
 read-only LVGL drive (default `S:`) and connects every entry under `widgets` to
 the shared `images` allow-list and PSRAM cache. During setup it loads each
 widget's `initial_image`, so direct SD widgets do not require an `on_boot`
-lambda.
+lambda. The component feeds ESPHome's task watchdog between initial images and
+as it decodes image tiles, so loading several uncached images can take longer
+than a single watchdog interval. If an older build reboots while loading SD
+images, use ESPHome Safe Mode to install the updated firmware over Wi-Fi.
+[ESPHome Safe Mode](https://esphome.io/components/safe_mode/)
 
 A widget with `select:` creates its own independent ESPHome Select entity.
 With `hidden: true`, it instead exposes the text status and action described above.

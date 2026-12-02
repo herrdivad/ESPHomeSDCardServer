@@ -13,6 +13,11 @@ Both device examples use the same LVGL SD image cache with ESPHome 2026.8.0
 ESPHome 2026.11, use the updated external component source and rebuild your
 device YAML.
 
+Both examples load `initial_image` during setup. The component feeds the
+ESPHome watchdog as it loads these images. For a device stuck in a reboot loop
+on an earlier build, ESPHome Safe Mode keeps Wi-Fi and OTA available for the
+recovery upload. [ESPHome Safe Mode](https://esphome.io/components/safe_mode/)
+
 The GitHub Pages site documents these existing configurations and does not
 change their behavior. Its installation and configuration fragments are
 explained in [`docs/WEBSITE.md`](../docs/WEBSITE.md). Copy the full device YAML

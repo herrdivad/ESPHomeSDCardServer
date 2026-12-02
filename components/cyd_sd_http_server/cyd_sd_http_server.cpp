@@ -17,6 +17,7 @@
 
 #ifdef USE_CYD_SD_LVGL
 #include "esp_heap_caps.h"
+#include "esphome/core/application.h"
 #if __has_include("image/lv_image_decoder_private.h")
 #include "image/lv_image_decoder_private.h"
 #else
@@ -149,6 +150,8 @@ void CydSdHttpServer::setup() {
       ESP_LOGE(TAG, "Direct LVGL SD image access could not be initialized");
     } else {
       for (size_t widget_index = 0; widget_index < this->display_image_widgets_.size(); widget_index++) {
+        // Loading several initial images can take longer than one watchdog period.
+        App.feed_wdt();
         const auto &widget = this->display_image_widgets_[widget_index];
         if (!this->select_image(widget_index, widget.initial_image_index)) {
           ESP_LOGW(TAG, "Initial SD image for widget %s is unavailable; keeping its LVGL placeholder",
@@ -405,7 +408,8 @@ std::unique_ptr<CydSdHttpServer::CachedImage> CydSdHttpServer::decode_image_to_c
     return nullptr;
   }
 
-  const uint64_t output_size_64 = static_cast<uint64_t>(source_header.w) * source_header.h * 2;
+  const uint64_t expected_pixels = static_cast<uint64_t>(source_header.w) * source_header.h;
+  const uint64_t output_size_64 = expected_pixels * 2;
   if (output_size_64 == 0 || output_size_64 > this->decoded_image_cache_size_) {
     ESP_LOGW(TAG, "Image does not fit decoded cache path=%s size=%llu limit=%u", virtual_path.c_str(),
              static_cast<unsigned long long>(output_size_64),
@@ -443,16 +447,16 @@ std::unique_ptr<CydSdHttpServer::CachedImage> CydSdHttpServer::decode_image_to_c
   bool decoded_ok = true;
   uint64_t copied_pixels = 0;
   const uint32_t destination_stride = static_cast<uint32_t>(source_header.w) * 2;
+  const lv_area_t full_area{0, 0, static_cast<int32_t>(source_header.w) - 1,
+                            static_cast<int32_t>(source_header.h) - 1};
   if (decoder.decoded != nullptr) {
-    const lv_area_t full_area{0, 0, static_cast<int32_t>(source_header.w) - 1,
-                              static_cast<int32_t>(source_header.h) - 1};
     decoded_ok = this->copy_decoded_area_(entry->data, destination_stride, full_area, decoder.decoded);
-    copied_pixels = decoded_ok ? static_cast<uint64_t>(source_header.w) * source_header.h : 0;
+    copied_pixels = decoded_ok ? expected_pixels : 0;
   } else {
-    const lv_area_t full_area{0, 0, static_cast<int32_t>(source_header.w) - 1,
-                              static_cast<int32_t>(source_header.h) - 1};
     lv_area_t decoded_area{LV_COORD_MIN, LV_COORD_MIN, LV_COORD_MIN, LV_COORD_MIN};
-    while (lv_image_decoder_get_area(&decoder, &full_area, &decoded_area) == LV_RESULT_OK) {
+    // Tiny JPEG may try to read another tile at EOF if asked after the last tile.
+    while (copied_pixels < expected_pixels &&
+           lv_image_decoder_get_area(&decoder, &full_area, &decoded_area) == LV_RESULT_OK) {
       if (decoded_area.x1 < 0 || decoded_area.y1 < 0 || decoded_area.x2 >= source_header.w ||
           decoded_area.y2 >= source_header.h ||
           !this->copy_decoded_area_(entry->data, destination_stride, decoded_area, decoder.decoded)) {
@@ -460,13 +464,13 @@ std::unique_ptr<CydSdHttpServer::CachedImage> CydSdHttpServer::decode_image_to_c
         break;
       }
       copied_pixels += static_cast<uint64_t>(lv_area_get_width(&decoded_area)) * lv_area_get_height(&decoded_area);
+      App.feed_wdt();
     }
   }
   lv_image_decoder_close(&decoder);
-  if (!decoded_ok || copied_pixels != static_cast<uint64_t>(source_header.w) * source_header.h) {
+  if (!decoded_ok || copied_pixels != expected_pixels) {
     ESP_LOGW(TAG, "Incomplete decoded cache image path=%s pixels=%llu expected=%llu", virtual_path.c_str(),
-             static_cast<unsigned long long>(copied_pixels),
-             static_cast<unsigned long long>(static_cast<uint64_t>(source_header.w) * source_header.h));
+             static_cast<unsigned long long>(copied_pixels), static_cast<unsigned long long>(expected_pixels));
     return nullptr;
   }
 
